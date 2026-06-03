@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TripLog</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8f8f8;color:#1a1a1a;min-height:100vh}
+
+/* LOADING */
+#loading-screen{position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999}
+.loading-logo{width:64px;height:64px;background:linear-gradient(135deg,#f97316,#ea580c);border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:30px;margin-bottom:16px}
+.loading-spinner{width:32px;height:32px;border:3px solid #f0f0f0;border-top-color:#f97316;border-radius:50%;animation:spin .7s linear infinite;margin-top:16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* AUTH */
+#auth-screen{min-height:100vh;display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#fef3e2 0%,#fff 100%)}
+.auth-box{background:white;border-radius:20px;padding:48px 40px;width:100%;max-width:420px;box-shadow:0 8px 40px rgba(0,0,0,.10);text-align:center}
+.auth-logo{width:56px;height:56px;background:linear-gradient(135deg,#f97316,#ea580c);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 16px}
+.auth-title{font-size:26px;font-weight:800;margin-bottom:6px}
+.auth-sub{font-size:14px;color:#888;margin-bottom:32px}
+.auth-tabs{display:flex;margin-bottom:28px;border:1.5px solid #eee;border-radius:10px;overflow:hidden}
+.auth-tab{flex:1;padding:10px;font-size:14px;font-weight:600;border:none;background:none;cursor:pointer;color:#888;transition:all .15s}
+.auth-tab.active{background:#f97316;color:white}
+.auth-input{width:100%;border:1.5px solid #e5e5e5;border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:12px;outline:none;transition:border .15s;font-family:inherit}
+.auth-input:focus{border-color:#f97316}
+.auth-btn{width:100%;background:#f97316;color:white;border:none;border-radius:10px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;transition:background .15s;margin-top:4px}
+.auth-btn:hover{background:#ea580c}
+.auth-btn:disabled{background:#fbc899;cursor:not-allowed}
+.auth-error{color:#e53e3e;font-size:13px;margin-bottom:10px;display:none;text-align:left;padding:8px 12px;background:#fff5f5;border-radius:8px}
+
+/* APP */
+#app{display:none}
+
+/* NAV */
+nav{background:#fff;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:56px;position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;color:#1a1a1a;cursor:pointer}
+.nav-logo-icon{width:36px;height:36px;background:linear-gradient(135deg,#f97316,#ea580c);border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-size:16px}
+.nav-links{display:flex;align-items:center;gap:4px}
+.nav-link{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;font-size:14px;font-weight:500;color:#555;cursor:pointer;border:none;background:none;transition:background .15s;position:relative}
+.nav-link:hover{background:#f5f5f5}
+.nav-link.active{color:#f97316}
+.nav-badge{position:absolute;top:2px;right:6px;background:#e53e3e;color:white;font-size:9px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.nav-right{display:flex;align-items:center;gap:10px;position:relative}
+.nav-avatar{width:36px;height:36px;background:linear-gradient(135deg,#f97316,#ea580c);border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:15px;cursor:pointer;overflow:hidden;flex-shrink:0}
+.nav-avatar img{width:100%;height:100%;object-fit:cover}
+.avatar-dropdown{display:none;position:absolute;top:44px;right:0;background:white;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.13);min-width:160px;overflow:hidden;z-index:200}
+.avatar-dropdown.open{display:block}
+.avatar-menu-item{padding:12px 16px;font-size:13px;cursor:pointer;color:#333;display:flex;align-items:center;gap:8px}
+.avatar-menu-item:hover{background:#f5f5f5}
+.avatar-menu-item.logout{color:#e53e3e}
+
+/* PAGES */
+.page{display:none}
+.page.active{display:block}
+
+/* HERO */
+.hero{background:linear-gradient(180deg,#fef3e2 0%,#fdf6ec 60%,#f8f8f8 100%);padding:48px 32px 56px}
+.hero-inner{max-width:1100px;margin:0 auto;display:flex;gap:32px;align-items:flex-start}
+.hero-left{flex:1}
+.hero-title{font-size:36px;font-weight:800;margin-bottom:8px;line-height:1.2}
+.hero-subtitle{color:#666;font-size:15px;margin-bottom:24px}
+.hero-actions{display:flex;gap:12px;margin-bottom:32px}
+.btn-primary{background:#f97316;color:white;border:none;border-radius:10px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s}
+.btn-primary:hover{background:#ea580c}
+.btn-primary:disabled{background:#fbc899;cursor:not-allowed}
+.btn-secondary{background:white;color:#333;border:1.5px solid #ddd;border-radius:10px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+.btn-secondary:hover{background:#f5f5f5}
+.btn-ghost{background:none;border:none;color:#f97316;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0}
+
+/* STAT CARDS */
+.stat-cards{display:flex;gap:12px;flex-wrap:wrap}
+.stat-card{background:white;border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:100px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.stat-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.stat-num{font-size:22px;font-weight:700}
+.stat-label{font-size:12px;color:#888}
+
+/* POINTS CARD */
+.points-card{background:#1a2035;border-radius:16px;padding:24px;color:white;min-width:260px;max-width:280px;flex-shrink:0}
+.points-card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.points-label{font-size:13px;color:#aaa}
+.points-sprout{width:40px;height:40px;background:#2a3550;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.points-value{font-size:36px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.star-icon{color:#f97316;font-size:24px}
+.points-badges{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.badge-pill{border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px;background:#2a3550;color:#aad4ff}
+.pts-to{font-size:12px;color:#aaa}
+.progress-bar{height:6px;background:#2a3550;border-radius:3px;margin-bottom:16px}
+.progress-fill{height:100%;background:#f97316;border-radius:3px;transition:width .4s}
+.points-stats{display:flex;gap:24px;border-top:1px solid #2a3550;padding-top:14px}
+.pstat{display:flex;flex-direction:column;gap:2px}
+.pstat-label{font-size:11px;color:#888}
+.pstat-value{font-size:22px;font-weight:700}
+
+/* EARN POINTS */
+.section-wrap{max-width:1100px;margin:0 auto;padding:32px 32px 0}
+.earn-card{background:#fffbf0;border:1.5px solid #fde68a;border-radius:16px;padding:28px 32px}
+.earn-title{font-size:17px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.earn-grid{display:flex}
+.earn-item{flex:1;text-align:center;border-right:1.5px solid #fde68a;padding:0 24px}
+.earn-item:last-child{border-right:none}
+.earn-pts{font-size:22px;font-weight:800;color:#f97316;margin-bottom:6px}
+.earn-desc{font-size:13px;color:#666}
+
+/* TRIPS */
+.trips-section{max-width:1100px;margin:0 auto;padding:32px}
+.trips-title{font-size:22px;font-weight:700;margin-bottom:16px}
+.trips-empty{background:white;border-radius:16px;padding:64px 32px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.trips-empty-icon{width:64px;height:64px;background:#fef3e2;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 16px}
+.trips-empty-title{font-size:17px;font-weight:600;margin-bottom:6px}
+.trips-empty-sub{font-size:14px;color:#888;margin-bottom:20px}
+.trips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.trip-card{background:white;border-radius:16px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.08);transition:box-shadow .2s}
+.trip-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.trip-card-banner{height:100px;display:flex;align-items:center;justify-content:center;font-size:40px;overflow:hidden}
+.trip-card-banner img{width:100%;height:100%;object-fit:cover}
+.trip-card-body{padding:16px}
+.trip-card-title{font-size:16px;font-weight:700;margin-bottom:4px}
+.trip-card-meta{font-size:12px;color:#888;margin-bottom:8px}
+.trip-tag{background:#f5f5f5;border-radius:20px;padding:3px 10px;font-size:11px;color:#555;display:inline-block;margin-right:4px}
+.trip-card-footer{padding:10px 16px;border-top:1px solid #f0f0f0;display:flex;justify-content:space-between;align-items:center}
+.trip-exp{font-size:12px;color:#888}
+.trip-pts{font-size:13px;font-weight:700;color:#f97316}
+
+/* PHOTO UPLOAD */
+.photo-upload-area{border:2px dashed #e5e5e5;border-radius:12px;padding:20px;text-align:center;cursor:pointer;transition:all .2s;background:#fafafa}
+.photo-upload-area:hover,.photo-upload-area.drag-over{border-color:#f97316;background:#fff7ed}
+.photo-upload-icon{font-size:28px;margin-bottom:6px}
+.photo-upload-text{font-size:13px;color:#888}
+.photo-upload-text span{color:#f97316;font-weight:600}
+.photo-previews{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.photo-preview-item{position:relative;width:80px;height:80px}
+.photo-preview-item img{width:80px;height:80px;object-fit:cover;border-radius:10px}
+.photo-remove-btn{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#e53e3e;color:white;border:none;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:white;border-radius:20px;padding:36px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-title{font-size:20px;font-weight:800;margin-bottom:6px}
+.modal-sub{font-size:13px;color:#888;margin-bottom:24px}
+.form-group{margin-bottom:16px}
+.form-label{font-size:13px;font-weight:600;color:#444;margin-bottom:6px;display:block}
+.form-input{width:100%;border:1.5px solid #e5e5e5;border-radius:10px;padding:11px 14px;font-size:14px;outline:none;transition:border .15s;font-family:inherit}
+.form-input:focus{border-color:#f97316}
+.form-select{width:100%;border:1.5px solid #e5e5e5;border-radius:10px;padding:11px 14px;font-size:14px;outline:none;background:white;cursor:pointer}
+.emoji-picker{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.emoji-opt{width:40px;height:40px;border-radius:10px;border:2px solid #e5e5e5;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;transition:all .15s}
+.emoji-opt.selected{border-color:#f97316;background:#fff7ed}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:24px}
+.btn-cancel{background:#f5f5f5;color:#333;border:none;border-radius:10px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer}
+
+/* LEADERBOARD */
+.lb-hero{background:linear-gradient(180deg,#fef3e2 0%,#fdf6ec 60%,#f8f8f8 100%);padding:56px 32px 64px;text-align:center}
+.lb-trophy{width:72px;height:72px;background:linear-gradient(135deg,#f97316,#ea580c);border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 20px}
+.lb-title{font-size:36px;font-weight:800;margin-bottom:8px}
+.lb-sub{font-size:15px;color:#666}
+.lb-section{max-width:700px;margin:0 auto;padding:32px 32px 48px}
+.lb-card{background:white;border-radius:16px;box-shadow:0 1px 6px rgba(0,0,0,.07);overflow:hidden}
+.lb-card-title{font-size:15px;font-weight:600;padding:18px 24px 14px;border-bottom:1px solid #f0f0f0}
+.lb-row{display:flex;align-items:center;padding:16px 24px;border-bottom:1px solid #f5f5f5;gap:16px}
+.lb-row:last-child{border-bottom:none}
+.lb-rank-icon{font-size:20px;width:28px;text-align:center}
+.lb-info{flex:1}
+.lb-name-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.lb-username{font-size:15px;font-weight:600}
+.lb-rank-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;display:inline-flex;align-items:center;gap:3px}
+.rank-explorer{background:#e0e8ff;color:#4f6ef7}
+.rank-adventurer{background:#e0ffe8;color:#16a34a}
+.rank-globetrotter{background:#fff0e0;color:#c2410c}
+.rank-world{background:#f97316;color:white}
+.you-badge{background:#1a2035;color:white;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px}
+.lb-meta{font-size:12px;color:#888}
+.lb-points{text-align:right}
+.lb-pts-val{font-size:22px;font-weight:800;display:flex;align-items:center;gap:4px;justify-content:flex-end}
+.lb-pts-label{font-size:11px;color:#888}
+
+/* PROFILE PAGE */
+.profile-page{max-width:800px;margin:0 auto;padding:40px 32px 60px}
+.profile-header-card{background:white;border-radius:20px;padding:32px;box-shadow:0 1px 8px rgba(0,0,0,.07);margin-bottom:20px}
+.profile-top{display:flex;gap:24px;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap}
+.profile-avatar-wrap{position:relative;cursor:pointer;flex-shrink:0}
+.profile-avatar{width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,#f97316,#ea580c);display:flex;align-items:center;justify-content:center;color:white;font-size:36px;font-weight:700;overflow:hidden}
+.profile-avatar img{width:100%;height:100%;object-fit:cover}
+.profile-avatar-edit{position:absolute;bottom:0;right:0;width:28px;height:28px;background:#f97316;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid white}
+.profile-info{flex:1;min-width:200px}
+.profile-name{font-size:24px;font-weight:800;margin-bottom:4px}
+.profile-bio{font-size:14px;color:#666;margin-bottom:12px;min-height:20px}
+.profile-rank{display:inline-flex;align-items:center;gap:6px;background:#fef3e2;border-radius:20px;padding:4px 12px;font-size:13px;font-weight:600;color:#c2410c}
+.profile-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.profile-divider{border:none;border-top:1px solid #f0f0f0;margin:20px 0}
+.profile-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.profile-field{display:flex;flex-direction:column;gap:4px}
+.profile-field-label{font-size:11px;color:#aaa;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.profile-field-value{font-size:14px;color:#333}
+.profile-field-value.empty{color:#ccc;font-style:italic}
+.profile-section-title{font-size:17px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.friends-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.friend-card{background:white;border-radius:14px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);display:flex;align-items:center;gap:12px;cursor:pointer;transition:box-shadow .15s}
+.friend-card:hover{box-shadow:0 3px 12px rgba(0,0,0,.1)}
+.friend-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#f97316,#ea580c);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:16px;overflow:hidden;flex-shrink:0}
+.friend-avatar img{width:100%;height:100%;object-fit:cover}
+.friend-info{flex:1;min-width:0}
+.friend-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.friend-trips{font-size:12px;color:#888}
+.search-bar{width:100%;border:1.5px solid #e5e5e5;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;transition:border .15s;font-family:inherit;margin-bottom:12px}
+.search-bar:focus{border-color:#f97316}
+.search-result{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;cursor:pointer;transition:background .15s}
+.search-result:hover{background:#f5f5f5}
+.request-card{background:white;border-radius:12px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.06);display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.request-actions{display:flex;gap:8px;margin-left:auto}
+.btn-sm{padding:6px 14px;font-size:12px;font-weight:600;border-radius:8px;border:none;cursor:pointer}
+.btn-sm-green{background:#dcfce7;color:#16a34a}
+.btn-sm-red{background:#fee2e2;color:#e53e3e}
+.btn-sm-orange{background:#f97316;color:white}
+.btn-sm-grey{background:#f0f0f0;color:#555}
+.tag-pending{font-size:11px;color:#888;font-style:italic}
+
+/* MESSAGES PAGE */
+.messages-layout{display:flex;height:calc(100vh - 56px)}
+.inbox-panel{width:320px;border-right:1px solid #eee;background:white;display:flex;flex-direction:column;flex-shrink:0}
+.inbox-header{padding:20px;border-bottom:1px solid #eee;font-size:17px;font-weight:700}
+.inbox-search{padding:10px 16px;border-bottom:1px solid #eee}
+.inbox-list{flex:1;overflow-y:auto}
+.inbox-item{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;transition:background .15s;border-bottom:1px solid #f5f5f5}
+.inbox-item:hover,.inbox-item.active{background:#fff7ed}
+.inbox-item-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#f97316,#ea580c);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:16px;flex-shrink:0;overflow:hidden}
+.inbox-item-avatar img{width:100%;height:100%;object-fit:cover}
+.inbox-item-info{flex:1;min-width:0}
+.inbox-item-name{font-size:14px;font-weight:600}
+.inbox-item-preview{font-size:12px;color:#888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inbox-unread-dot{width:8px;height:8px;background:#f97316;border-radius:50%;flex-shrink:0}
+.chat-panel{flex:1;display:flex;flex-direction:column;background:#f8f8f8}
+.chat-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#bbb;gap:12px;font-size:15px}
+.chat-header{background:white;border-bottom:1px solid #eee;padding:14px 20px;display:flex;align-items:center;gap:12px}
+.chat-header-name{font-size:16px;font-weight:700}
+.chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:10px}
+.msg-bubble{max-width:65%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.4;word-break:break-word}
+.msg-bubble.mine{background:#f97316;color:white;align-self:flex-end;border-bottom-right-radius:4px}
+.msg-bubble.theirs{background:white;color:#1a1a1a;align-self:flex-start;border-bottom-left-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.msg-time{font-size:10px;opacity:.6;margin-top:4px;text-align:right}
+.msg-time.theirs{text-align:left}
+.chat-input-area{background:white;border-top:1px solid #eee;padding:14px 16px;display:flex;gap:10px;align-items:flex-end}
+.chat-input{flex:1;border:1.5px solid #e5e5e5;border-radius:20px;padding:10px 16px;font-size:14px;outline:none;font-family:inherit;resize:none;max-height:100px;transition:border .15s}
+.chat-input:focus{border-color:#f97316}
+.chat-send-btn{width:40px;height:40px;background:#f97316;border:none;border-radius:50%;color:white;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+.chat-send-btn:hover{background:#ea580c}
+.no-friends-msg{padding:32px;text-align:center;color:#aaa;font-size:14px}
+
+/* EDIT PROFILE MODAL */
+.profile-photo-upload{width:80px;height:80px;border-radius:50%;background:#f5f5f5;border:2px dashed #ddd;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;margin:0 auto 12px;font-size:32px;transition:border-color .15s}
+.profile-photo-upload:hover{border-color:#f97316}
+.profile-photo-upload img{width:100%;height:100%;object-fit:cover}
+
+@media(max-width:768px){
+  /* NAV */
+  nav{padding:0 12px;height:52px}
+  .nav-logo span,.nav-link span{display:none}
+  .nav-links{gap:0}
+  .nav-link{padding:6px 10px;font-size:13px}
+
+  /* AUTH */
+  .auth-box{padding:32px 20px;margin:16px;border-radius:16px}
+
+  /* HERO */
+  .hero{padding:24px 16px 32px}
+  .hero-inner{flex-direction:column;gap:20px}
+  .hero-title{font-size:24px}
+  .hero-subtitle{font-size:14px;margin-bottom:16px}
+  .hero-actions{gap:8px;margin-bottom:20px}
+  .btn-primary,.btn-secondary{padding:9px 14px;font-size:13px}
+
+  /* STAT CARDS */
+  .stat-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat-card{padding:12px 8px;min-width:0;border-radius:12px}
+  .stat-icon{width:36px;height:36px;font-size:16px;border-radius:10px}
+  .stat-num{font-size:18px}
+  .stat-label{font-size:11px}
+
+  /* POINTS CARD */
+  .points-card{max-width:100%;min-width:0;border-radius:14px;padding:18px}
+  .points-value{font-size:28px}
+
+  /* EARN POINTS */
+  .section-wrap{padding:16px 16px 0}
+  .earn-card{padding:20px 16px}
+  .earn-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .earn-item{border-right:none;border-bottom:1.5px solid #fde68a;padding:12px 8px}
+  .earn-item:nth-child(odd){border-right:1.5px solid #fde68a}
+  .earn-item:nth-last-child(-n+2){border-bottom:none}
+  .earn-pts{font-size:18px}
+  .earn-desc{font-size:12px}
+
+  /* TRIPS */
+  .trips-section{padding:16px}
+  .trips-title{font-size:18px}
+  .trips-grid{grid-template-columns:1fr}
+
+  /* MODALS */
+  .modal{padding:24px 16px;border-radius:16px 16px 0 0;margin-top:auto;max-height:95vh}
+  .modal-overlay.open{align-items:flex-end}
+
+  /* MESSAGES */
+  .messages-layout{flex-direction:column;height:calc(100vh - 52px)}
+  .inbox-panel{width:100%;border-right:none;border-bottom:1px solid #eee;flex:0 0 auto;max-height:200px}
+  .inbox-header{padding:12px 16px;font-size:15px}
+  .chat-panel{flex:1;min-height:0}
+  #chat-active{height:100%}
+  .chat-messages{flex:1}
+
+  /* PROFILE */
+  .profile-page{padding:20px 16px 40px}
+  .profile-header-card{padding:20px 16px}
+  .profile-top{gap:16px}
+  .profile-avatar{width:72px;height:72px;font-size:26px}
+  .profile-name{font-size:20px}
+  .profile-fields{grid-template-columns:1fr}
+  .friends-grid{grid-template-columns:1fr 1fr}
+
+  /* LEADERBOARD */
+  .lb-hero{padding:32px 16px 40px}
+  .lb-title{font-size:26px}
+  .lb-section{padding:16px}
+  .lb-row{padding:12px 16px;gap:10px}
+  .lb-pts-val{font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-screen">
+  <div class="loading-logo">🧳</div>
+  <div style="font-size:22px;font-weight:800">TripLog</div>
+  <div class="loading-spinner"></div>
+</div>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">🧳</div>
+    <h1 class="auth-title">TripLog</h1>
+    <p class="auth-sub">Document your adventures, earn points, inspire others.</p>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+      <button class="auth-tab" id="tab-login" onclick="switchTab('login')">Log In</button>
+    </div>
+    <div id="auth-error" class="auth-error"></div>
+    <div id="signup-form">
+      <input class="auth-input" id="signup-name" placeholder="Choose a username (e.g. alex.traveler)" autocomplete="off"/>
+      <input class="auth-input" id="signup-pass" type="password" placeholder="Password (min 6 characters)"/>
+      <input class="auth-input" id="signup-pass2" type="password" placeholder="Confirm password"/>
+      <button class="auth-btn" id="signup-btn" onclick="signup()">Create Account</button>
+    </div>
+    <div id="login-form" style="display:none">
+      <input class="auth-input" id="login-name" placeholder="Your username" autocomplete="off"/>
+      <input class="auth-input" id="login-pass" type="password" placeholder="Password"/>
+      <button class="auth-btn" id="login-btn" onclick="login()">Log In</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <nav>
+    <div class="nav-logo" onclick="showPage('home')">
+      <div class="nav-logo-icon">🧳</div> TripLog
+    </div>
+    <div class="nav-links">
+      <button class="nav-link active" id="nav-home" onclick="showPage('home')">🏠 My Trips</button>
+      <button class="nav-link" id="nav-lb" onclick="showPage('leaderboard')">🏆 Leaderboard</button>
+      <button class="nav-link" id="nav-messages" onclick="showPage('messages')">💬 Messages<span class="nav-badge" id="msg-badge" style="display:none">0</span></button>
+    </div>
+    <div class="nav-right">
+      <div class="nav-avatar" id="nav-avatar" onclick="toggleAvatarMenu()">Y</div>
+      <div class="avatar-dropdown" id="avatar-dropdown">
+        <div class="avatar-menu-item" id="avatar-name-item" onclick="showPage('profile');toggleAvatarMenu()">👤 username</div>
+        <div class="avatar-menu-item" onclick="showPage('profile');toggleAvatarMenu()">✏️ Edit Profile</div>
+        <div class="avatar-menu-item logout" onclick="logout()">🚪 Log Out</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HOME -->
+  <div class="page active" id="page-home">
+    <div class="hero">
+      <div class="hero-inner">
+        <div class="hero-left">
+          <h1 class="hero-title" id="welcome-title">Welcome back! ✈️</h1>
+          <p class="hero-subtitle">Document your adventures, earn points, and inspire others.</p>
+          <div class="hero-actions">
+            <button class="btn-primary" onclick="openNewTripModal()">＋ New Trip</button>
+            <button class="btn-secondary" onclick="showPage('leaderboard')">📊 Leaderboard</button>
+          </div>
+          <div class="stat-cards">
+            <div class="stat-card"><div class="stat-icon" style="background:#e0f7f0">📍</div><div class="stat-num" id="stat-places">0</div><div class="stat-label">Places</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#fff0e0">🍽️</div><div class="stat-num" id="stat-food">0</div><div class="stat-label">Food</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#f5e0ff">🏨</div><div class="stat-num" id="stat-stays">0</div><div class="stat-label">Stays</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#e0eeff">✈️</div><div class="stat-num" id="stat-flights">0</div><div class="stat-label">Flights</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#e0ffe8">🚌</div><div class="stat-num" id="stat-transport">0</div><div class="stat-label">Transport</div></div>
+          </div>
+        </div>
+        <div class="points-card">
+          <div class="points-card-header"><span class="points-label">Your Points</span><div class="points-sprout" id="points-sprout">🌱</div></div>
+          <div class="points-value"><span class="star-icon">⭐</span><span id="points-val">0</span></div>
+          <div class="points-badges"><div class="badge-pill" id="rank-badge">🧭 Explorer</div><div class="pts-to" id="pts-to-next">↗ 50 pts to Adventurer</div></div>
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+          <div class="points-stats">
+            <div class="pstat"><span class="pstat-label">Total Trips</span><span class="pstat-value" id="total-trips">0</span></div>
+            <div class="pstat"><span class="pstat-label">Experiences</span><span class="pstat-value" id="total-exp">0</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="section-wrap">
+      <div class="earn-card">
+        <div class="earn-title">✨ How to Earn Points</div>
+        <div class="earn-grid">
+          <div class="earn-item"><div class="earn-pts">+10</div><div class="earn-desc">Base points for each trip</div></div>
+          <div class="earn-item"><div class="earn-pts">+10-45</div><div class="earn-desc">Detailed notes (50–300+ chars)</div></div>
+          <div class="earn-item"><div class="earn-pts">+15</div><div class="earn-desc">Add tips &amp; recommendations</div></div>
+          <div class="earn-item"><div class="earn-pts">+10-25</div><div class="earn-desc">Upload photos (1–3+ photos)</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="trips-section">
+      <div class="trips-title">Your Trips</div>
+      <div id="trips-empty" class="trips-empty">
+        <div class="trips-empty-icon">🗺️</div>
+        <div class="trips-empty-title">No trips yet</div>
+        <div class="trips-empty-sub">Start documenting your adventures!</div>
+        <button class="btn-primary" style="margin:0 auto" onclick="openNewTripModal()">＋ Create Your First Trip</button>
+      </div>
+      <div id="trips-grid" class="trips-grid" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="page" id="page-leaderboard">
+    <div class="lb-hero">
+      <div class="lb-trophy">🏆</div>
+      <h1 class="lb-title">Leaderboard</h1>
+      <p class="lb-sub">Top travelers sharing their experiences</p>
+    </div>
+    <div class="lb-section">
+      <div class="lb-card">
+        <div class="lb-card-title">All Travelers</div>
+        <div id="lb-rows"><div style="padding:32px;text-align:center;color:#aaa">Loading…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="page" id="page-profile">
+    <div class="profile-page">
+      <div class="profile-header-card">
+        <div class="profile-top">
+          <div class="profile-avatar-wrap" onclick="document.getElementById('profile-photo-input').click()">
+            <div class="profile-avatar" id="profile-avatar-display">Y</div>
+            <div class="profile-avatar-edit">✏️</div>
+            <input type="file" id="profile-photo-input" accept="image/*" style="display:none" onchange="uploadProfilePhoto(this.files[0])"/>
+          </div>
+          <div class="profile-info">
+            <div class="profile-name" id="profile-display-name">username</div>
+            <div class="profile-bio" id="profile-display-bio">No bio yet.</div>
+            <div class="profile-rank" id="profile-display-rank">🧭 Explorer</div>
+            <div class="profile-actions">
+              <button class="btn-primary" onclick="openEditProfileModal()" style="font-size:13px;padding:8px 16px">✏️ Edit Profile</button>
+              <button class="btn-secondary" onclick="openFindFriendsModal()" style="font-size:13px;padding:8px 16px">🔍 Find Friends</button>
+            </div>
+          </div>
+        </div>
+        <hr class="profile-divider"/>
+        <div class="profile-fields" id="profile-fields-display"></div>
+      </div>
+
+      <!-- Friend Requests -->
+      <div id="friend-requests-section" style="display:none;margin-bottom:20px">
+        <div class="profile-section-title">📨 Friend Requests</div>
+        <div id="friend-requests-list"></div>
+      </div>
+
+      <!-- Friends -->
+      <div>
+        <div class="profile-section-title">
+          <span>👥 Friends <span id="friend-count" style="color:#aaa;font-weight:400;font-size:14px"></span></span>
+          <button class="btn-ghost" onclick="openFindFriendsModal()">+ Add Friends</button>
+        </div>
+        <div id="friends-list"><div style="color:#aaa;font-size:14px">No friends yet. Find some travelers!</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MESSAGES -->
+  <div class="page" id="page-messages">
+    <div class="messages-layout">
+      <div class="inbox-panel">
+        <div class="inbox-header">💬 Messages</div>
+        <div class="inbox-list" id="inbox-list">
+          <div class="no-friends-msg">Add friends to start chatting!</div>
+        </div>
+      </div>
+      <div class="chat-panel" id="chat-panel">
+        <div class="chat-empty" id="chat-empty">
+          <div style="font-size:40px">💬</div>
+          <div>Select a conversation</div>
+        </div>
+        <div id="chat-active" style="display:none;flex-direction:column;height:100%">
+          <div class="chat-header">
+            <div class="inbox-item-avatar" id="chat-header-avatar">?</div>
+            <div class="chat-header-name" id="chat-header-name">...</div>
+          </div>
+          <div class="chat-messages" id="chat-messages"></div>
+          <div class="chat-input-area">
+            <textarea class="chat-input" id="chat-input" placeholder="Type a message…" rows="1"
+              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+            <button class="chat-send-btn" onclick="sendMessage()">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NEW TRIP MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title">＋ New Trip</div>
+    <div class="modal-sub">Where are you heading?</div>
+    <div class="form-group"><label class="form-label">Trip Name</label><input class="form-input" id="trip-name" placeholder="e.g. Tokyo Adventure"/></div>
+    <div class="form-group"><label class="form-label">Destination</label><input class="form-input" id="trip-dest" placeholder="e.g. Tokyo, Japan"/></div>
+    <div class="form-group"><label class="form-label">Date</label><input class="form-input" id="trip-date" type="date"/></div>
+    <div class="form-group">
+      <label class="form-label">Type</label>
+      <select class="form-select" id="trip-type">
+        <option value="Adventure">🏔️ Adventure</option><option value="Beach">🏖️ Beach</option>
+        <option value="City">🏙️ City</option><option value="Food">🍜 Food</option>
+        <option value="Culture">🏛️ Culture</option><option value="Road Trip">🚗 Road Trip</option>
+        <option value="Nature">🌿 Nature</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Trip Icon</label>
+      <div class="emoji-picker" id="emoji-picker">
+        <div class="emoji-opt selected" data-emoji="🌏" onclick="selectEmoji(this)">🌏</div>
+        <div class="emoji-opt" data-emoji="✈️" onclick="selectEmoji(this)">✈️</div>
+        <div class="emoji-opt" data-emoji="🏔️" onclick="selectEmoji(this)">🏔️</div>
+        <div class="emoji-opt" data-emoji="🏖️" onclick="selectEmoji(this)">🏖️</div>
+        <div class="emoji-opt" data-emoji="🗺️" onclick="selectEmoji(this)">🗺️</div>
+        <div class="emoji-opt" data-emoji="🏙️" onclick="selectEmoji(this)">🏙️</div>
+        <div class="emoji-opt" data-emoji="🚂" onclick="selectEmoji(this)">🚂</div>
+        <div class="emoji-opt" data-emoji="🚢" onclick="selectEmoji(this)">🚢</div>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Notes (optional)</label><textarea class="form-input" id="trip-notes" placeholder="What are your plans or highlights?" rows="3" style="resize:vertical"></textarea></div>
+    <div class="form-group">
+      <label class="form-label">Photos <span style="color:#aaa;font-weight:400">(up to 3)</span></label>
+      <div class="photo-upload-area" id="photo-drop-area" onclick="document.getElementById('photo-file-input').click()" ondragover="photoDragOver(event)" ondragleave="photoDragLeave(event)" ondrop="photoDrop(event)">
+        <div class="photo-upload-icon">📷</div>
+        <div class="photo-upload-text"><span>Click to upload</span> or drag &amp; drop</div>
+      </div>
+      <input type="file" id="photo-file-input" accept="image/*" multiple style="display:none" onchange="handlePhotoFiles(this.files)"/>
+      <div class="photo-previews" id="photo-previews"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" id="save-trip-btn" onclick="saveTrip()">Save Trip</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PROFILE MODAL -->
+<div class="modal-overlay" id="edit-profile-modal" onclick="closeEditProfileOutside(event)">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Profile</div>
+    <div class="modal-sub">Update your public profile</div>
+    <div style="text-align:center;margin-bottom:20px">
+      <div class="profile-photo-upload" id="edit-photo-preview" onclick="document.getElementById('edit-photo-input').click()">📷</div>
+      <input type="file" id="edit-photo-input" accept="image/*" style="display:none" onchange="previewEditPhoto(this.files[0])"/>
+      <div style="font-size:12px;color:#aaa;margin-top:4px">Click to change photo</div>
+    </div>
+    <div class="form-group"><label class="form-label">Display Name</label><input class="form-input" id="edit-displayname" placeholder="Your name"/></div>
+    <div class="form-group"><label class="form-label">Bio</label><textarea class="form-input" id="edit-bio" placeholder="Tell people about yourself…" rows="2" style="resize:vertical"></textarea></div>
+    <div class="form-group"><label class="form-label">Location</label><input class="form-input" id="edit-location" placeholder="e.g. Toronto, Canada"/></div>
+    <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="edit-phone" placeholder="e.g. +1 416 555 0000" type="tel"/></div>
+    <div class="form-group"><label class="form-label">Email (public)</label><input class="form-input" id="edit-email" placeholder="e.g. alex@email.com" type="email"/></div>
+    <div class="form-group"><label class="form-label">Social Link</label><input class="form-input" id="edit-social" placeholder="e.g. instagram.com/yourhandle"/></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeEditProfileModal()">Cancel</button>
+      <button class="btn-primary" id="save-profile-btn" onclick="saveProfile()">Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIND FRIENDS MODAL -->
+<div class="modal-overlay" id="find-friends-modal" onclick="closeFindFriendsOutside(event)">
+  <div class="modal">
+    <div class="modal-title">🔍 Find Friends</div>
+    <div class="modal-sub">Search for travelers by username</div>
+    <input class="search-bar" id="friend-search-input" placeholder="Type a username…" oninput="searchUsers(this.value)"/>
+    <div id="friend-search-results"></div>
+    <div class="modal-actions"><button class="btn-cancel" onclick="closeFindFriendsModal()">Close</button></div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey:"AIzaSyAOh3-qZyrDbnSN35KWyFCOYDYs5eDcgYs",
+  authDomain:"triplog-a2a96.firebaseapp.com",
+  databaseURL:"https://triplog-a2a96-default-rtdb.firebaseio.com",
+  projectId:"triplog-a2a96",
+  storageBucket:"triplog-a2a96.firebasestorage.app",
+  messagingSenderId:"1019781534535",
+  appId:"1:1019781534535:web:36855d62044d5a72507262"
+});
+const auth = firebase.auth();
+const db = firebase.database();
+
+// compat helpers to match old API style
+const ref = (db, path) => db.ref(path);
+const set = (r, v) => r.set(v);
+const get = r => r.get();
+const push = (r, v) => r.push(v);
+const update = (r, v) => r.update(v);
+const remove = r => r.remove();
+const onValue = (r, cb) => { r.on('value', cb); return () => r.off('value', cb); };
+
+// ── State ─────────────────────────────────────────
+let me = null; // current firebase user
+let myProfile = {};
+let userTrips = [];
+let myFriends = {}; // uid → profile
+let pendingPhotos = [];
+let selectedEmoji = '🌏';
+let editPhotoBase64 = null;
+let activeChat = null; // { uid, username, photoBase64 }
+let chatUnsubscribe = null;
+let friendsUnsubscribe = null;
+let requestsUnsubscribe = null;
+let tripsUnsubscribe = null;
+let inboxUnsubscribes = [];
+
+// ── Safety timeout ─────────────────────────────────
+setTimeout(() => {
+  const ls = document.getElementById('loading-screen');
+  if (ls.style.display !== 'none') {
+    ls.style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'flex';
+  }
+}, 10000);
+
+// ── Auth state ─────────────────────────────────────
+auth.onAuthStateChanged(async user => {
+  document.getElementById('loading-screen').style.display = 'none';
+  if (user) {
+    me = user;
+    const snap = await db.ref(`users/${me.uid}/profile`).get();
+    myProfile = snap.exists() ? snap.val() : {};
+    if (!myProfile.username && me.displayName) {
+      myProfile.username = me.displayName;
+      await db.ref(`users/${me.uid}/profile`).set({ username: me.displayName, createdAt: Date.now() });
+      await db.ref(`usernames/${me.displayName.toLowerCase()}`).set(me.uid);
+    }
+    launchApp();
+  } else {
+    me = null;
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('app').style.display = 'none';
+  }
+});
+
+// ── Auth helpers ───────────────────────────────────
+window.switchTab = tab => {
+  document.getElementById('tab-signup').classList.toggle('active', tab==='signup');
+  document.getElementById('tab-login').classList.toggle('active', tab==='login');
+  document.getElementById('signup-form').style.display = tab==='signup'?'':'none';
+  document.getElementById('login-form').style.display = tab==='login'?'':'none';
+  showAuthError('');
+};
+function showAuthError(msg){const el=document.getElementById('auth-error');el.textContent=msg;el.style.display=msg?'block':'none'}
+function setAuthLoading(id,v){const b=document.getElementById(id);b.disabled=v;b.textContent=v?'Please wait…':(id==='signup-btn'?'Create Account':'Log In')}
+
+window.signup = async () => {
+  const name=document.getElementById('signup-name').value.trim();
+  const pass=document.getElementById('signup-pass').value;
+  const pass2=document.getElementById('signup-pass2').value;
+  if(!name) return showAuthError('Please enter a username.');
+  if(name.length<3) return showAuthError('Username must be at least 3 characters.');
+  if(!/^[a-zA-Z0-9._-]+$/.test(name)) return showAuthError('Only letters, numbers, dots, underscores, hyphens.');
+  if(pass.length<6) return showAuthError('Password must be at least 6 characters.');
+  if(pass!==pass2) return showAuthError('Passwords do not match.');
+  setAuthLoading('signup-btn',true);
+  try {
+    const email=`${name.toLowerCase()}@triplog.app`;
+    const cred=await auth.createUserWithEmailAndPassword(email,pass);
+    await cred.user.updateProfile({displayName:name});
+    await db.ref(`users/${cred.user.uid}/profile`).set({username:name,createdAt:Date.now()});
+    await db.ref(`usernames/${name.toLowerCase()}`).set(cred.user.uid);
+  } catch(e){showAuthError(friendlyError(e.code));setAuthLoading('signup-btn',false)}
+};
+
+window.login = async () => {
+  const name=document.getElementById('login-name').value.trim();
+  const pass=document.getElementById('login-pass').value;
+  if(!name) return showAuthError('Please enter your username.');
+  setAuthLoading('login-btn',true);
+  try {
+    await auth.signInWithEmailAndPassword(`${name.toLowerCase()}@triplog.app`,pass);
+  } catch(e){showAuthError(friendlyError(e.code));setAuthLoading('login-btn',false)}
+};
+
+window.logout = async () => {
+  [tripsUnsubscribe,friendsUnsubscribe,requestsUnsubscribe,chatUnsubscribe].forEach(u=>u&&u());
+  await auth.signOut();
+  document.getElementById('avatar-dropdown').classList.remove('open');
+};
+
+function friendlyError(code){
+  const m={'auth/email-already-in-use':'That username is already taken.','auth/invalid-credential':'Wrong username or password.','auth/user-not-found':'No account found.','auth/wrong-password':'Wrong password.','auth/too-many-requests':'Too many attempts. Try again later.','auth/network-request-failed':'Network error.'};
+  return m[code]||'Something went wrong. Please try again.';
+}
+
+// ── Launch ─────────────────────────────────────────
+function launchApp(){
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  updateNavAvatar();
+  document.getElementById('welcome-title').textContent=`Welcome back, ${myProfile.username||me.displayName} ✈️`;
+  document.getElementById('avatar-name-item').textContent=`👤 ${myProfile.username||me.displayName}`;
+  subscribeTrips();
+  subscribeFriends();
+  subscribeRequests();
+  showPage('home');
+}
+
+function updateNavAvatar(){
+  const el=document.getElementById('nav-avatar');
+  if(myProfile.photoBase64){el.innerHTML=`<img src="${myProfile.photoBase64}"/>`}
+  else{el.textContent=(myProfile.username||me.displayName||'?')[0].toUpperCase()}
+}
+
+// ── Pages ──────────────────────────────────────────
+window.showPage = name => {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const navMap={home:'nav-home',leaderboard:'nav-lb',messages:'nav-messages',profile:'nav-home'};
+  const navEl=document.getElementById(navMap[name]);
+  if(navEl) navEl.classList.add('active');
+  document.getElementById('avatar-dropdown').classList.remove('open');
+  if(name==='leaderboard') loadLeaderboard();
+  if(name==='profile') renderProfile();
+  if(name==='messages') renderInbox();
+};
+
+window.toggleAvatarMenu=()=>document.getElementById('avatar-dropdown').classList.toggle('open');
+document.addEventListener('click',e=>{if(!e.target.closest('.nav-right'))document.getElementById('avatar-dropdown').classList.remove('open')});
+
+// ── Trips ──────────────────────────────────────────
+function subscribeTrips(){
+  if(!me) return;
+  if(tripsUnsubscribe) tripsUnsubscribe();
+  tripsUnsubscribe=onValue(ref(db,`users/${me.uid}/trips`),snap=>{
+    userTrips=[];
+    if(snap.exists()) snap.forEach(c=>userTrips.push({id:c.key,...c.val()}));
+    userTrips.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    renderHome();
+  });
+}
+
+function renderHome(){
+  const pts=calcPoints(userTrips);
+  document.getElementById('stat-places').textContent=userTrips.length;
+  document.getElementById('stat-food').textContent=userTrips.filter(t=>t.type==='Food').length;
+  document.getElementById('stat-stays').textContent=userTrips.filter(t=>t.type==='Beach').length;
+  document.getElementById('stat-flights').textContent=userTrips.filter(t=>t.type==='Adventure').length;
+  document.getElementById('stat-transport').textContent=userTrips.filter(t=>t.type==='Road Trip').length;
+  document.getElementById('total-trips').textContent=userTrips.length;
+  document.getElementById('total-exp').textContent=userTrips.filter(t=>t.notes&&t.notes.length>10).length;
+  document.getElementById('points-val').textContent=pts;
+  const {rankName,icon,nextRank,ptsToNext,progress}=getRank(pts);
+  document.getElementById('rank-badge').textContent=`${icon} ${rankName}`;
+  document.getElementById('pts-to-next').textContent=nextRank?`↗ ${ptsToNext-pts} pts to ${nextRank}`:'🎉 Max rank!';
+  document.getElementById('progress-fill').style.width=progress+'%';
+  document.getElementById('points-sprout').textContent=icon;
+  const grid=document.getElementById('trips-grid'),empty=document.getElementById('trips-empty');
+  if(!userTrips.length){empty.style.display='';grid.style.display='none';return}
+  empty.style.display='none';grid.style.display='';
+  const colors=['#fef3e2','#e0f7f0','#e0e8ff','#f5e0ff','#e0ffe8','#fff0e0'];
+  grid.innerHTML=userTrips.map((t,i)=>{
+    const photos=t.photos||[];
+    const banner=photos.length?`<img src="${photos[0]}" style="width:100%;height:100%;object-fit:cover"/>`:(t.emoji||'🌏');
+    const bs=photos.length?'':`background:${colors[i%colors.length]};font-size:40px;`;
+    return `<div class="trip-card">
+      <div class="trip-card-banner" style="${bs}">${banner}</div>
+      <div class="trip-card-body">
+        <div class="trip-card-title">${t.name}</div>
+        <div class="trip-card-meta">📍 ${t.destination}${t.date?' · '+t.date:''}</div>
+        <span class="trip-tag">${t.type}</span>${photos.length>1?`<span class="trip-tag">📷 ${photos.length}</span>`:''}
+      </div>
+      <div class="trip-card-footer">
+        <span class="trip-exp">${t.notes&&t.notes.length>10?'1 experience':'0 experiences'}</span>
+        <span class="trip-pts">⭐ ${tripPoints(t)} pts</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function tripPoints(t){
+  let p=10;
+  if(t.notes&&t.notes.length>10) p+=10;
+  if(t.notes&&t.notes.length>300) p+=35;
+  const n=(t.photos||[]).length;
+  if(n===1)p+=10;else if(n===2)p+=18;else if(n>=3)p+=25;
+  return p;
+}
+function calcPoints(trips){return trips.reduce((s,t)=>s+tripPoints(t),0)}
+function getRank(pts){
+  const ranks=[
+    {rankName:'Explorer',icon:'🧭',min:0,next:'Adventurer',nextPts:50,cssClass:'rank-explorer'},
+    {rankName:'Adventurer',icon:'🌿',min:50,next:'Globetrotter',nextPts:200,cssClass:'rank-adventurer'},
+    {rankName:'Globetrotter',icon:'🌍',min:200,next:'World Traveler',nextPts:500,cssClass:'rank-globetrotter'},
+    {rankName:'World Traveler',icon:'🏆',min:500,next:null,nextPts:500,cssClass:'rank-world'},
+  ];
+  let r=ranks[0];
+  for(const x of ranks){if(pts>=x.min)r=x}
+  const progress=r.next?Math.min(100,((pts-r.min)/(r.nextPts-r.min))*100):100;
+  return{...r,ptsToNext:r.nextPts,progress};
+}
+
+// ── New Trip Modal ─────────────────────────────────
+window.openNewTripModal=()=>{
+  ['trip-name','trip-dest','trip-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('trip-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('trip-type').value='Adventure';
+  selectedEmoji='🌏';pendingPhotos=[];renderPhotoPreviews();
+  document.getElementById('photo-drop-area').style.display='';
+  document.querySelectorAll('.emoji-opt').forEach(e=>e.classList.toggle('selected',e.dataset.emoji==='🌏'));
+  const btn=document.getElementById('save-trip-btn');btn.disabled=false;btn.textContent='Save Trip';
+  document.getElementById('modal-overlay').classList.add('open');
+};
+window.closeModal=()=>document.getElementById('modal-overlay').classList.remove('open');
+window.closeModalOutside=e=>{if(e.target===document.getElementById('modal-overlay'))closeModal()};
+window.selectEmoji=el=>{document.querySelectorAll('.emoji-opt').forEach(e=>e.classList.remove('selected'));el.classList.add('selected');selectedEmoji=el.dataset.emoji};
+
+window.saveTrip=async()=>{
+  const name=document.getElementById('trip-name').value.trim();
+  const dest=document.getElementById('trip-dest').value.trim();
+  if(!name) return alert('Please enter a trip name.');
+  if(!dest) return alert('Please enter a destination.');
+  const btn=document.getElementById('save-trip-btn');btn.disabled=true;btn.textContent='Saving…';
+  try {
+    await push(ref(db,`users/${me.uid}/trips`),{
+      name,destination:dest,
+      date:document.getElementById('trip-date').value,
+      type:document.getElementById('trip-type').value,
+      notes:document.getElementById('trip-notes').value.trim(),
+      emoji:selectedEmoji,
+      photos:pendingPhotos.length?pendingPhotos:null,
+      createdAt:Date.now()
+    });
+    closeModal();
+  } catch(e){alert('Error: '+e.message)}
+  btn.disabled=false;btn.textContent='Save Trip';
+};
+
+// Photos
+window.handlePhotoFiles=files=>{
+  const rem=3-pendingPhotos.length;
+  Array.from(files).slice(0,rem).forEach(compressAndAdd);
+  document.getElementById('photo-file-input').value='';
+};
+function compressAndAdd(file){
+  const r=new FileReader();
+  r.onload=e=>{const img=new Image();img.onload=()=>{
+    const MAX=800;let w=img.width,h=img.height;
+    if(w>h&&w>MAX){h=Math.round(h*MAX/w);w=MAX}else if(h>MAX){w=Math.round(w*MAX/h);h=MAX}
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    c.getContext('2d').drawImage(img,0,0,w,h);
+    pendingPhotos.push(c.toDataURL('image/jpeg',.7));renderPhotoPreviews();
+  };img.src=e.target.result};r.readAsDataURL(file);
+}
+function renderPhotoPreviews(){
+  document.getElementById('photo-previews').innerHTML=pendingPhotos.map((s,i)=>`<div class="photo-preview-item"><img src="${s}"/><button class="photo-remove-btn" onclick="removePhoto(${i})">✕</button></div>`).join('');
+  document.getElementById('photo-drop-area').style.display=pendingPhotos.length>=3?'none':'';
+}
+window.removePhoto=i=>{pendingPhotos.splice(i,1);renderPhotoPreviews()};
+window.photoDragOver=e=>{e.preventDefault();document.getElementById('photo-drop-area').classList.add('drag-over')};
+window.photoDragLeave=()=>document.getElementById('photo-drop-area').classList.remove('drag-over');
+window.photoDrop=e=>{e.preventDefault();document.getElementById('photo-drop-area').classList.remove('drag-over');handlePhotoFiles(e.dataTransfer.files)};
+
+// ── Leaderboard ────────────────────────────────────
+async function loadLeaderboard(){
+  document.getElementById('lb-rows').innerHTML='<div style="padding:32px;text-align:center;color:#aaa">Loading…</div>';
+  try{
+    const snap=await get(ref(db,'users'));
+    if(!snap.exists()){document.getElementById('lb-rows').innerHTML='<div style="padding:32px;text-align:center;color:#aaa">No travelers yet.</div>';return}
+    const entries=[];
+    for(const[uid,data] of Object.entries(snap.val())){
+      const p=data.profile||{};
+      const username=p.username||(uid===me?.uid?me.displayName:null)||'Unknown';
+      const trips=data.trips?Object.values(data.trips):[];
+      entries.push({uid,username,trips:trips.length,exp:trips.filter(t=>t.notes&&t.notes.length>10).length,pts:calcPoints(trips)});
+    }
+    entries.sort((a,b)=>b.pts-a.pts);
+    const icons=['👑','🥈','🥉'];
+    document.getElementById('lb-rows').innerHTML=entries.length?entries.map((e,i)=>{
+      const{rankName,icon,cssClass}=getRank(e.pts);
+      const isYou=me&&e.uid===me.uid;
+      return`<div class="lb-row">
+        <div class="lb-rank-icon">${icons[i]||i+1+'.'}</div>
+        <div class="lb-info">
+          <div class="lb-name-row"><span class="lb-username">${e.username}</span>${isYou?'<span class="you-badge">YOU</span>':''}<span class="lb-rank-badge ${cssClass}">${icon} ${rankName}</span></div>
+          <div class="lb-meta">${e.trips} trips · ${e.exp} experiences</div>
+        </div>
+        <div class="lb-points"><div class="lb-pts-val"><span style="color:#f97316">⭐</span> ${e.pts}</div><div class="lb-pts-label">points</div></div>
+      </div>`;
+    }).join(''):'<div style="padding:32px;text-align:center;color:#aaa">No travelers yet.</div>';
+  }catch(e){document.getElementById('lb-rows').innerHTML='<div style="padding:32px;text-align:center;color:#e53e3e">Error loading.</div>'}
+}
+
+// ── Profile ────────────────────────────────────────
+function renderProfile(){
+  const p=myProfile;
+  const username=p.username||me.displayName||'';
+  document.getElementById('profile-display-name').textContent=p.displayName||username;
+  document.getElementById('profile-display-bio').textContent=p.bio||'No bio yet.';
+  const{rankName,icon}=getRank(calcPoints(userTrips));
+  document.getElementById('profile-display-rank').textContent=`${icon} ${rankName}`;
+  const av=document.getElementById('profile-avatar-display');
+  if(p.photoBase64){av.innerHTML=`<img src="${p.photoBase64}"/>`}
+  else{av.textContent=username[0]?.toUpperCase()||'?';av.innerHTML=username[0]?.toUpperCase()||'?'}
+  const fields=[];
+  if(p.location) fields.push(['📍 Location',p.location]);
+  if(p.phone) fields.push(['📞 Phone',p.phone]);
+  if(p.email) fields.push(['✉️ Email',p.email]);
+  if(p.social) fields.push(['🔗 Social',p.social]);
+  document.getElementById('profile-fields-display').innerHTML=fields.length
+    ?fields.map(([l,v])=>`<div class="profile-field"><div class="profile-field-label">${l}</div><div class="profile-field-value">${v}</div></div>`).join('')
+    :'<div style="color:#aaa;font-size:14px;grid-column:1/-1">No contact info added yet.</div>';
+}
+
+// ── Edit Profile Modal ─────────────────────────────
+window.openEditProfileModal=()=>{
+  const p=myProfile;
+  document.getElementById('edit-displayname').value=p.displayName||p.username||'';
+  document.getElementById('edit-bio').value=p.bio||'';
+  document.getElementById('edit-location').value=p.location||'';
+  document.getElementById('edit-phone').value=p.phone||'';
+  document.getElementById('edit-email').value=p.email||'';
+  document.getElementById('edit-social').value=p.social||'';
+  const prev=document.getElementById('edit-photo-preview');
+  editPhotoBase64=p.photoBase64||null;
+  if(p.photoBase64){prev.innerHTML=`<img src="${p.photoBase64}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`}
+  else{prev.textContent='📷'}
+  document.getElementById('edit-profile-modal').classList.add('open');
+};
+window.closeEditProfileModal=()=>document.getElementById('edit-profile-modal').classList.remove('open');
+window.closeEditProfileOutside=e=>{if(e.target===document.getElementById('edit-profile-modal'))closeEditProfileModal()};
+
+window.previewEditPhoto=file=>{
+  const r=new FileReader();r.onload=e=>{
+    const img=new Image();img.onload=()=>{
+      const MAX=300;let w=img.width,h=img.height;
+      if(w>h&&w>MAX){h=Math.round(h*MAX/w);w=MAX}else if(h>MAX){w=Math.round(w*MAX/h);h=MAX}
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      editPhotoBase64=c.toDataURL('image/jpeg',.8);
+      document.getElementById('edit-photo-preview').innerHTML=`<img src="${editPhotoBase64}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
+    };img.src=e.target.result;
+  };r.readAsDataURL(file);
+};
+
+window.uploadProfilePhoto=file=>{
+  const r=new FileReader();r.onload=e=>{
+    const img=new Image();img.onload=async()=>{
+      const MAX=300;let w=img.width,h=img.height;
+      if(w>h&&w>MAX){h=Math.round(h*MAX/w);w=MAX}else if(h>MAX){w=Math.round(w*MAX/h);h=MAX}
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      const b64=c.toDataURL('image/jpeg',.8);
+      myProfile.photoBase64=b64;
+      await update(ref(db,`users/${me.uid}/profile`),{photoBase64:b64});
+      updateNavAvatar();renderProfile();
+    };img.src=e.target.result;
+  };r.readAsDataURL(file);
+};
+
+window.saveProfile=async()=>{
+  const btn=document.getElementById('save-profile-btn');btn.disabled=true;btn.textContent='Saving…';
+  const updates={
+    displayName:document.getElementById('edit-displayname').value.trim(),
+    bio:document.getElementById('edit-bio').value.trim(),
+    location:document.getElementById('edit-location').value.trim(),
+    phone:document.getElementById('edit-phone').value.trim(),
+    email:document.getElementById('edit-email').value.trim(),
+    social:document.getElementById('edit-social').value.trim(),
+  };
+  if(editPhotoBase64) updates.photoBase64=editPhotoBase64;
+  await update(ref(db,`users/${me.uid}/profile`),updates);
+  Object.assign(myProfile,updates);
+  updateNavAvatar();renderProfile();closeEditProfileModal();
+  btn.disabled=false;btn.textContent='Save Profile';
+};
+
+// ── Friends ────────────────────────────────────────
+function subscribeFriends(){
+  if(!me) return;
+  if(friendsUnsubscribe) friendsUnsubscribe();
+  friendsUnsubscribe=onValue(ref(db,`friends/${me.uid}`),async snap=>{
+    myFriends={};
+    if(snap.exists()){
+      const uids=Object.keys(snap.val());
+      await Promise.all(uids.map(async uid=>{
+        const ps=await get(ref(db,`users/${uid}/profile`));
+        if(ps.exists()) myFriends[uid]=ps.val();
+      }));
+    }
+    renderFriendsList();
+    renderInbox();
+  });
+}
+
+function subscribeRequests(){
+  if(!me) return;
+  if(requestsUnsubscribe) requestsUnsubscribe();
+  requestsUnsubscribe=onValue(ref(db,`friendRequests/${me.uid}`),snap=>{
+    const section=document.getElementById('friend-requests-section');
+    const list=document.getElementById('friend-requests-list');
+    if(!snap.exists()||!Object.keys(snap.val()).length){section.style.display='none';return}
+    section.style.display='';
+    list.innerHTML=Object.entries(snap.val()).map(([fromUid,d])=>`
+      <div class="request-card">
+        <div class="friend-avatar">${(d.fromUsername||'?')[0].toUpperCase()}</div>
+        <div><div style="font-weight:600;font-size:14px">${d.fromUsername}</div><div style="font-size:12px;color:#888">Wants to be friends</div></div>
+        <div class="request-actions">
+          <button class="btn-sm btn-sm-green" onclick="acceptRequest('${fromUid}','${d.fromUsername}')">✓ Accept</button>
+          <button class="btn-sm btn-sm-red" onclick="declineRequest('${fromUid}')">✕</button>
+        </div>
+      </div>`).join('');
+  });
+}
+
+function renderFriendsList(){
+  const el=document.getElementById('friends-list');
+  const count=Object.keys(myFriends).length;
+  document.getElementById('friend-count').textContent=count?`(${count})`:'';
+  if(!count){el.innerHTML='<div style="color:#aaa;font-size:14px">No friends yet. Find some travelers!</div>';return}
+  el.innerHTML=`<div class="friends-grid">${Object.entries(myFriends).map(([uid,p])=>`
+    <div class="friend-card" onclick="openChatWith('${uid}','${p.username}','${p.photoBase64||''}')">
+      <div class="friend-avatar">${p.photoBase64?`<img src="${p.photoBase64}"/>`:(p.username||'?')[0].toUpperCase()}</div>
+      <div class="friend-info"><div class="friend-name">${p.username}</div><div class="friend-trips">💬 Message</div></div>
+    </div>`).join('')}
+  </div>`;
+}
+
+window.openFindFriendsModal=()=>{
+  document.getElementById('friend-search-input').value='';
+  document.getElementById('friend-search-results').innerHTML='';
+  document.getElementById('find-friends-modal').classList.add('open');
+};
+window.closeFindFriendsModal=()=>document.getElementById('find-friends-modal').classList.remove('open');
+window.closeFindFriendsOutside=e=>{if(e.target===document.getElementById('find-friends-modal'))closeFindFriendsModal()};
+
+let searchTimeout=null;
+window.searchUsers=val=>{
+  clearTimeout(searchTimeout);
+  const res=document.getElementById('friend-search-results');
+  if(!val.trim()){res.innerHTML='';return}
+  res.innerHTML='<div style="color:#aaa;font-size:13px;padding:8px">Searching…</div>';
+  searchTimeout=setTimeout(async()=>{
+    try{
+      const snap=await get(ref(db,'users'));
+      if(!snap.exists()){res.innerHTML='<div style="color:#aaa;font-size:13px;padding:8px">No other users found.</div>';return}
+      const results=[];
+      snap.forEach(child=>{
+        if(child.key===me.uid) return;
+        const p=child.val().profile||{};
+        const username=p.username||'';
+        if(username && username.toLowerCase().includes(val.toLowerCase()))
+          results.push({uid:child.key,username,photoBase64:p.photoBase64||null});
+      });
+      if(!results.length){
+        res.innerHTML='<div style="color:#aaa;font-size:13px;padding:8px">No users found matching "<b>'+val+'</b>". Make sure they have signed up.</div>';
+        return;
+      }
+      res.innerHTML=results.slice(0,8).map(u=>{
+        const isFriend=!!myFriends[u.uid];
+        return`<div class="search-result">
+          <div class="friend-avatar" style="width:40px;height:40px;font-size:14px;flex-shrink:0">${u.photoBase64?`<img src="${u.photoBase64}"/>`:u.username[0].toUpperCase()}</div>
+          <div style="flex:1"><div style="font-weight:600;font-size:14px">${u.username}</div></div>
+          ${isFriend
+            ?`<button class="btn-sm btn-sm-green" onclick="openChatWith('${u.uid}','${u.username}','');closeFindFriendsModal()">💬 Chat</button>`
+            :`<button class="btn-sm btn-sm-orange" id="req-btn-${u.uid}" onclick="sendFriendRequest('${u.uid}','${u.username}')">+ Add</button>`}
+        </div>`;
+      }).join('');
+    }catch(e){
+      console.error('Search error:',e);
+      res.innerHTML='<div style="color:#e53e3e;font-size:13px;padding:8px">Permission error — make sure Firebase rules allow authenticated reads.</div>';
+    }
+  },350);
+};
+
+window.sendFriendRequest=async(toUid,toUsername)=>{
+  const btn=document.getElementById(`req-btn-${toUid}`);
+  if(btn){btn.disabled=true;btn.textContent='Sent!'}
+  await set(ref(db,`friendRequests/${toUid}/${me.uid}`),{
+    fromUid:me.uid,fromUsername:myProfile.username||me.displayName,sentAt:Date.now()
+  });
+};
+
+window.acceptRequest=async(fromUid,fromUsername)=>{
+  await Promise.all([
+    set(ref(db,`friends/${me.uid}/${fromUid}`),true),
+    set(ref(db,`friends/${fromUid}/${me.uid}`),true),
+    remove(ref(db,`friendRequests/${me.uid}/${fromUid}`)),
+  ]);
+};
+
+window.declineRequest=async fromUid=>{
+  await remove(ref(db,`friendRequests/${me.uid}/${fromUid}`));
+};
+
+// ── Messages ───────────────────────────────────────
+function chatId(uid1,uid2){return[uid1,uid2].sort().join('_')}
+
+function renderInbox(){
+  const el=document.getElementById('inbox-list');
+  const friends=Object.entries(myFriends);
+  if(!friends.length){el.innerHTML='<div class="no-friends-msg">Add friends to start chatting!</div>';return}
+  el.innerHTML=friends.map(([uid,p])=>`
+    <div class="inbox-item ${activeChat?.uid===uid?'active':''}" onclick="openChatWith('${uid}','${p.username}','${p.photoBase64||''}')">
+      <div class="inbox-item-avatar">${p.photoBase64?`<img src="${p.photoBase64}"/>`:p.username[0].toUpperCase()}</div>
+      <div class="inbox-item-info">
+        <div class="inbox-item-name">${p.username}</div>
+        <div class="inbox-item-preview" id="preview-${uid}">Tap to chat</div>
+      </div>
+    </div>`).join('');
+  // load last message previews
+  friends.forEach(([uid])=>{
+    const cid=chatId(me.uid,uid);
+    get(ref(db,`messages/${cid}`)).then(snap=>{
+      if(!snap.exists()) return;
+      const msgs=Object.values(snap.val());
+      const last=msgs[msgs.length-1];
+      const prev=document.getElementById(`preview-${uid}`);
+      if(prev) prev.textContent=(last.fromUid===me.uid?'You: ':'')+last.text;
+    });
+  });
+}
+
+window.openChatWith=(uid,username,photo)=>{
+  activeChat={uid,username,photo};
+  if(chatUnsubscribe) chatUnsubscribe();
+  document.getElementById('chat-empty').style.display='none';
+  const active=document.getElementById('chat-active');active.style.display='flex';
+  const hdr=document.getElementById('chat-header-avatar');
+  hdr.innerHTML=photo?`<img src="${photo}"/>`:username[0].toUpperCase();
+  document.getElementById('chat-header-name').textContent=username;
+  const cid=chatId(me.uid,uid);
+  chatUnsubscribe=onValue(ref(db,`messages/${cid}`),snap=>{
+    const el=document.getElementById('chat-messages');
+    if(!snap.exists()){el.innerHTML='<div style="text-align:center;color:#bbb;font-size:13px;margin-top:20px">No messages yet. Say hi! 👋</div>';return}
+    const msgs=[];snap.forEach(c=>msgs.push({id:c.key,...c.val()}));
+    el.innerHTML=msgs.map(m=>{
+      const mine=m.fromUid===me.uid;
+      const t=new Date(m.sentAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+      return`<div style="display:flex;flex-direction:column;align-items:${mine?'flex-end':'flex-start'}">
+        <div class="msg-bubble ${mine?'mine':'theirs'}">${m.text}</div>
+        <div class="msg-time ${mine?'':'theirs'}">${t}</div>
+      </div>`;
+    }).join('');
+    el.scrollTop=el.scrollHeight;
+  });
+  // re-render inbox to highlight active
+  renderInbox();
+  if(document.getElementById('page-messages').classList.contains('active')){
+    // already on messages page
+  } else showPage('messages');
+};
+
+window.sendMessage=async()=>{
+  if(!activeChat) return;
+  const input=document.getElementById('chat-input');
+  const text=input.value.trim();
+  if(!text) return;
+  input.value='';
+  const cid=chatId(me.uid,activeChat.uid);
+  await push(ref(db,`messages/${cid}`),{
+    fromUid:me.uid,
+    fromUsername:myProfile.username||me.displayName,
+    text,sentAt:Date.now()
+  });
+};
+</script>
+</body>
+</html>

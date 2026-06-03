@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>TripLog</title>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-screen">
+  <div class="loading-logo">🧳</div>
+  <div style="font-size:22px;font-weight:800">TripLog</div>
+  <div class="loading-spinner"></div>
+</div>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">🧳</div>
+    <h1 class="auth-title">TripLog</h1>
+    <p class="auth-sub">Document your adventures, earn points, inspire others.</p>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+      <button class="auth-tab" id="tab-login" onclick="switchTab('login')">Log In</button>
+    </div>
+    <div id="auth-error" class="auth-error"></div>
+    <div id="signup-form">
+      <input class="auth-input" id="signup-name" placeholder="Choose a username (e.g. alex.traveler)" autocomplete="off"/>
+      <input class="auth-input" id="signup-pass" type="password" placeholder="Password (min 6 characters)"/>
+      <input class="auth-input" id="signup-pass2" type="password" placeholder="Confirm password"/>
+      <button class="auth-btn" id="signup-btn" onclick="signup()">Create Account</button>
+    </div>
+    <div id="login-form" style="display:none">
+      <input class="auth-input" id="login-name" placeholder="Your username" autocomplete="off"/>
+      <input class="auth-input" id="login-pass" type="password" placeholder="Password"/>
+      <button class="auth-btn" id="login-btn" onclick="login()">Log In</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <nav>
+    <div class="nav-logo" onclick="showPage('home')">
+      <div class="nav-logo-icon">🧳</div> TripLog
+    </div>
+    <div class="nav-links">
+      <button class="nav-link active" id="nav-home" onclick="showPage('home')">🏠 My Trips</button>
+      <button class="nav-link" id="nav-lb" onclick="showPage('leaderboard')">🏆 Leaderboard</button>
+      <button class="nav-link" id="nav-messages" onclick="showPage('messages')">💬 Messages<span class="nav-badge" id="msg-badge" style="display:none">0</span></button>
+    </div>
+    <div class="nav-right">
+      <div class="nav-avatar" id="nav-avatar" onclick="toggleAvatarMenu()">Y</div>
+      <div class="avatar-dropdown" id="avatar-dropdown">
+        <div class="avatar-menu-item" id="avatar-name-item" onclick="showPage('profile');toggleAvatarMenu()">👤 username</div>
+        <div class="avatar-menu-item" onclick="showPage('profile');toggleAvatarMenu()">✏️ Edit Profile</div>
+        <div class="avatar-menu-item logout" onclick="logout()">🚪 Log Out</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HOME -->
+  <div class="page active" id="page-home">
+    <div class="hero">
+      <div class="hero-inner">
+        <div class="hero-left">
+          <h1 class="hero-title" id="welcome-title">Welcome back! ✈️</h1>
+          <p class="hero-subtitle">Document your adventures, earn points, and inspire others.</p>
+          <div class="hero-actions">
+            <button class="btn-primary" onclick="openNewTripModal()">＋ New Trip</button>
+            <button class="btn-secondary" onclick="showPage('leaderboard')">📊 Leaderboard</button>
+          </div>
+          <div class="stat-cards">
+            <div class="stat-card"><div class="stat-icon" style="background:#e0f7f0">📍</div><div class="stat-num" id="stat-places">0</div><div class="stat-label">Places</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#fff0e0">🍽️</div><div class="stat-num" id="stat-food">0</div><div class="stat-label">Food</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#f5e0ff">🏨</div><div class="stat-num" id="stat-stays">0</div><div class="stat-label">Stays</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#e0eeff">✈️</div><div class="stat-num" id="stat-flights">0</div><div class="stat-label">Flights</div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#e0ffe8">🚌</div><div class="stat-num" id="stat-transport">0</div><div class="stat-label">Transport</div></div>
+          </div>
+        </div>
+        <div class="points-card">
+          <div class="points-card-header"><span class="points-label">Your Points</span><div class="points-sprout" id="points-sprout">🌱</div></div>
+          <div class="points-value"><span class="star-icon">⭐</span><span id="points-val">0</span></div>
+          <div class="points-badges"><div class="badge-pill" id="rank-badge">🧭 Explorer</div><div class="pts-to" id="pts-to-next">↗ 50 pts to Adventurer</div></div>
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+          <div class="points-stats">
+            <div class="pstat"><span class="pstat-label">Total Trips</span><span class="pstat-value" id="total-trips">0</span></div>
+            <div class="pstat"><span class="pstat-label">Experiences</span><span class="pstat-value" id="total-exp">0</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="section-wrap">
+      <div class="earn-card">
+        <div class="earn-title">✨ How to Earn Points</div>
+        <div class="earn-grid">
+          <div class="earn-item"><div class="earn-pts">+10</div><div class="earn-desc">Base points for each trip</div></div>
+          <div class="earn-item"><div class="earn-pts">+10-45</div><div class="earn-desc">Detailed notes (50–300+ chars)</div></div>
+          <div class="earn-item"><div class="earn-pts">+15</div><div class="earn-desc">Add tips &amp; recommendations</div></div>
+          <div class="earn-item"><div class="earn-pts">+10-25</div><div class="earn-desc">Upload photos (1–3+ photos)</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="trips-section">
+      <div class="trips-title">Your Trips</div>
+      <div id="trips-empty" class="trips-empty">
+        <div class="trips-empty-icon">🗺️</div>
+        <div class="trips-empty-title">No trips yet</div>
+        <div class="trips-empty-sub">Start documenting your adventures!</div>
+        <button class="btn-primary" style="margin:0 auto" onclick="openNewTripModal()">＋ Create Your First Trip</button>
+      </div>
+      <div id="trips-grid" class="trips-grid" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="page" id="page-leaderboard">
+    <div class="lb-hero">
+      <div class="lb-trophy">🏆</div>
+      <h1 class="lb-title">Leaderboard</h1>
+      <p class="lb-sub">Top travelers sharing their experiences</p>
+    </div>
+    <div class="lb-section">
+      <div class="lb-card">
+        <div class="lb-card-title">All Travelers</div>
+        <div id="lb-rows"><div style="padding:32px;text-align:center;color:#aaa">Loading…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="page" id="page-profile">
+    <div class="profile-page">
+      <div class="profile-header-card">
+        <div class="profile-top">
+          <div class="profile-avatar-wrap" onclick="document.getElementById('profile-photo-input').click()">
+            <div class="profile-avatar" id="profile-avatar-display">Y</div>
+            <div class="profile-avatar-edit">✏️</div>
+            <input type="file" id="profile-photo-input" accept="image/*" style="display:none" onchange="uploadProfilePhoto(this.files[0])"/>
+          </div>
+          <div class="profile-info">
+            <div class="profile-name" id="profile-display-name">username</div>
+            <div class="profile-bio" id="profile-display-bio">No bio yet.</div>
+            <div class="profile-rank" id="profile-display-rank">🧭 Explorer</div>
+            <div class="profile-actions">
+              <button class="btn-primary" onclick="openEditProfileModal()" style="font-size:13px;padding:8px 16px">✏️ Edit Profile</button>
+              <button class="btn-secondary" onclick="openFindFriendsModal()" style="font-size:13px;padding:8px 16px">🔍 Find Friends</button>
+            </div>
+          </div>
+        </div>
+        <hr class="profile-divider"/>
+        <div class="profile-fields" id="profile-fields-display"></div>
+      </div>
+
+      <!-- Friend Requests -->
+      <div id="friend-requests-section" style="display:none;margin-bottom:20px">
+        <div class="profile-section-title">📨 Friend Requests</div>
+        <div id="friend-requests-list"></div>
+      </div>
+
+      <!-- Friends -->
+      <div>
+        <div class="profile-section-title">
+          <span>👥 Friends <span id="friend-count" style="color:#aaa;font-weight:400;font-size:14px"></span></span>
+          <button class="btn-ghost" onclick="openFindFriendsModal()">+ Add Friends</button>
+        </div>
+        <div id="friends-list"><div style="color:#aaa;font-size:14px">No friends yet. Find some travelers!</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MESSAGES -->
+  <div class="page" id="page-messages">
+    <div class="messages-layout">
+      <div class="inbox-panel">
+        <div class="inbox-header">💬 Messages</div>
+        <div class="inbox-list" id="inbox-list">
+          <div class="no-friends-msg">Add friends to start chatting!</div>
+        </div>
+      </div>
+      <div class="chat-panel" id="chat-panel">
+        <div class="chat-empty" id="chat-empty">
+          <div style="font-size:40px">💬</div>
+          <div>Select a conversation</div>
+        </div>
+        <div id="chat-active" style="display:none;flex-direction:column;height:100%">
+          <div class="chat-header">
+            <div class="inbox-item-avatar" id="chat-header-avatar">?</div>
+            <div class="chat-header-name" id="chat-header-name">...</div>
+          </div>
+          <div class="chat-messages" id="chat-messages"></div>
+          <div class="chat-input-area">
+            <textarea class="chat-input" id="chat-input" placeholder="Type a message…" rows="1"
+              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+            <button class="chat-send-btn" onclick="sendMessage()">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NEW TRIP MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">＋ New Trip</div>
+    <div class="modal-sub">Where are you heading?</div>
+    <div class="form-group"><label class="form-label">Trip Name</label><input class="form-input" id="trip-name" placeholder="e.g. Tokyo Adventure"/></div>
+    <div class="form-group"><label class="form-label">Destination</label><input class="form-input" id="trip-dest" placeholder="e.g. Tokyo, Japan"/></div>
+    <div class="form-group"><label class="form-label">Date</label><input class="form-input" id="trip-date" type="date"/></div>
+    <div class="form-group">
+      <label class="form-label">Type</label>
+      <select class="form-select" id="trip-type">
+        <option value="Adventure">🏔️ Adventure</option><option value="Beach">🏖️ Beach</option>
+        <option value="City">🏙️ City</option><option value="Food">🍜 Food</option>
+        <option value="Culture">🏛️ Culture</option><option value="Road Trip">🚗 Road Trip</option>
+        <option value="Nature">🌿 Nature</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Trip Icon</label>
+      <div class="emoji-picker" id="emoji-picker">
+        <div class="emoji-opt selected" data-emoji="🌏" onclick="selectEmoji(this)">🌏</div>
+        <div class="emoji-opt" data-emoji="✈️" onclick="selectEmoji(this)">✈️</div>
+        <div class="emoji-opt" data-emoji="🏔️" onclick="selectEmoji(this)">🏔️</div>
+        <div class="emoji-opt" data-emoji="🏖️" onclick="selectEmoji(this)">🏖️</div>
+        <div class="emoji-opt" data-emoji="🗺️" onclick="selectEmoji(this)">🗺️</div>
+        <div class="emoji-opt" data-emoji="🏙️" onclick="selectEmoji(this)">🏙️</div>
+        <div class="emoji-opt" data-emoji="🚂" onclick="selectEmoji(this)">🚂</div>
+        <div class="emoji-opt" data-emoji="🚢" onclick="selectEmoji(this)">🚢</div>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Notes (optional)</label><textarea class="form-input" id="trip-notes" placeholder="What are your plans or highlights?" rows="3" style="resize:vertical"></textarea></div>
+    <div class="form-group">
+      <label class="form-label">Photos <span style="color:#aaa;font-weight:400">(up to 3)</span></label>
+      <div class="photo-upload-area" id="photo-drop-area" onclick="document.getElementById('photo-file-input').click()" ondragover="photoDragOver(event)" ondragleave="photoDragLeave(event)" ondrop="photoDrop(event)">
+        <div class="photo-upload-icon">📷</div>
+        <div class="photo-upload-text"><span>Click to upload</span> or drag &amp; drop</div>
+      </div>
+      <input type="file" id="photo-file-input" accept="image/*" multiple style="display:none" onchange="handlePhotoFiles(this.files)"/>
+      <div class="photo-previews" id="photo-previews"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" id="save-trip-btn" onclick="saveTrip()">Save Trip</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PROFILE MODAL -->
+<div class="modal-overlay" id="edit-profile-modal" onclick="closeEditProfileOutside(event)">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Profile</div>
+    <div class="modal-sub">Update your public profile</div>
+    <div style="text-align:center;margin-bottom:20px">
+      <div class="profile-photo-upload" id="edit-photo-preview" onclick="document.getElementById('edit-photo-input').click()">📷</div>
+      <input type="file" id="edit-photo-input" accept="image/*" style="display:none" onchange="previewEditPhoto(this.files[0])"/>
+      <div style="font-size:12px;color:#aaa;margin-top:4px">Click to change photo</div>
+    </div>
+    <div class="form-group"><label class="form-label">Display Name</label><input class="form-input" id="edit-displayname" placeholder="Your name"/></div>
+    <div class="form-group"><label class="form-label">Bio</label><textarea class="form-input" id="edit-bio" placeholder="Tell people about yourself…" rows="2" style="resize:vertical"></textarea></div>
+    <div class="form-group"><label class="form-label">Location</label><input class="form-input" id="edit-location" placeholder="e.g. Toronto, Canada"/></div>
+    <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="edit-phone" placeholder="e.g. +1 416 555 0000" type="tel"/></div>
+    <div class="form-group"><label class="form-label">Email (public)</label><input class="form-input" id="edit-email" placeholder="e.g. alex@email.com" type="email"/></div>
+    <div class="form-group"><label class="form-label">Social Link</label><input class="form-input" id="edit-social" placeholder="e.g. instagram.com/yourhandle"/></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeEditProfileModal()">Cancel</button>
+      <button class="btn-primary" id="save-profile-btn" onclick="saveProfile()">Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIND FRIENDS MODAL -->
+<div class="modal-overlay" id="find-friends-modal" onclick="closeFindFriendsOutside(event)">
+  <div class="modal">
+    <div class="modal-title">🔍 Find Friends</div>
+    <div class="modal-sub">Search for travelers by username</div>
+    <input class="search-bar" id="friend-search-input" placeholder="Type a username…" oninput="searchUsers(this.value)"/>
+    <div id="friend-search-results"></div>
+    <div class="modal-actions"><button class="btn-cancel" onclick="closeFindFriendsModal()">Close</button></div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
